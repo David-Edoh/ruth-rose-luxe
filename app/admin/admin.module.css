@@ -28,6 +28,7 @@
 .tabs { border-bottom: 1px solid var(--line); margin: 18px 0 26px; gap: clamp(14px,3vw,38px); }
 .tabs button { padding: 14px 0; border-bottom: 2px solid transparent; color: #775966; }
 .tabs button[aria-pressed=true] { font-weight: 600; border-color: var(--wine); color: var(--wine); }
+.tabs a { margin-left: auto; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; }
 .tools { justify-content: space-between; margin: 24px 0; }
 .tools input { max-width: 360px; border-radius: 50px; padding-inline: 20px; }
 .tools button { flex: none; }
@@ -56,6 +57,8 @@
 .success { color: #18583c; background: #deefe5; }
 .shell > :is(.success,.error) { position: sticky; top: 12px; z-index: 2; margin-bottom: 20px; }
 @media (max-width: 660px) {
+  .tabs { flex-wrap: wrap; row-gap: 0; }
+  .tabs a { margin: 0 0 12px; }
   .looks, .pair { grid-template-columns: minmax(0,1fr); }
   .owner button, .bar, .owner a { font-size: 13px; }
   .tools, .bar, .actions { gap: 12px; }

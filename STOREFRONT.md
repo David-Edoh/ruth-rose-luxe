@@ -11,6 +11,7 @@ The site creates `data/store.db` on first use. This SQLite database holds invent
 - **Products** lets you add an item or select one to change its price, text, category or photo. Use a JPG, PNG or WebP under 4 MB. Deleting an item clears any lookbook slots that used it.
 - **Lookbook** pairs each portrait with one highlighted product and up to two related picks. Use None to leave a slot empty.
 - **Website text** covers the homepage, shopping prompts, empty states, delivery note, WhatsApp greeting and closing, and footer.
+- **Change password** opens `/admin/password`. Enter your current password, then enter your new password twice. Use a different password of 14–256 characters. Saving signs out every device, including the one you’re using. Sign in again with the new password.
 
 Save changes and refresh the storefront to see them. Check the sample inventory, photography, pack sizes and prices before accepting orders. Prices are in naira. Shoppers open a WhatsApp draft addressed to +234 806 689 3151. They can edit it before sending. Confirm availability, delivery and payment in chat. The site keeps wishlist and bag data in the shopper’s browser. It does not record completed orders or charge cards.
 
@@ -20,10 +21,11 @@ Save changes and refresh the storefront to see them. Check the sample inventory,
 
 1. To keep local changes, run `npm run db:export`. This creates a fresh SQLite snapshot containing only the public catalog, website text, lookbook and uploaded photos. Keep the exported file until you have checked the transfer.
 2. With the authenticated Turso CLI, run `turso db create ruth-rose-luxe --from-file ./data/catalog-TIMESTAMP.db`, substituting the printed filename. See [Turso’s import instructions](https://docs.turso.tech/cli/db/create). To start from sample inventory instead, create an empty database.
-3. Configure server-only environment variables in the hosting project before deploying. Set `TURSO_DATABASE_URL` to the libSQL database URL, `TURSO_AUTH_TOKEN` to its write-enabled token and `ADMIN_PASSWORD` to a unique, strong password of 14–256 characters. Keep them out of source control and never use a NEXT_PUBLIC_ prefix. Use separate databases for previews and production.
-4. Deploy and sign in at `/admin`. Confirm that a small edit persists across refreshes. On Vercel without database settings, only the sample storefront is available and admin access is disabled. A self-hosted Node server with a durable writable disk can use local SQLite with ADMIN_PASSWORD alone.
+3. Configure server-only environment variables in the hosting project before deploying. Set `TURSO_DATABASE_URL` to the libSQL database URL and `TURSO_AUTH_TOKEN` to its write-enabled token. Keep them out of source control and never use a NEXT_PUBLIC_ prefix. Use separate databases for previews and production.
+4. If the database has no owner, keep your existing `ADMIN_PASSWORD` or set a unique temporary one of 14–256 characters. Deploy and sign in at `/admin`. Your first successful sign-in initializes the database with a salted scrypt hash. Public visitors cannot choose the initial password. An existing database password always takes precedence.
+5. Open **Change password**, set a private password, then confirm you can sign in again. You can now remove `ADMIN_PASSWORD` and redeploy. Keep both Turso variables. Retire older deployments that still use environment-only sign-in if they have access to the production database.
 
-Local and hosted databases are independent after import. To change the hosted password, replace ADMIN_PASSWORD and redeploy. For local recovery, setting ADMIN_PASSWORD in .env.local and restarting overrides the local password. Sessions expire after eight hours.
+Future password changes take effect immediately in the database without a deployment. Changing `ADMIN_PASSWORD` cannot reset an existing account. Keep your password in a password manager. Sessions expire after eight hours. Local and hosted databases are independent after import. On Vercel without database settings, only the sample storefront is available and admin access is disabled.
 
 ## Artwork
 

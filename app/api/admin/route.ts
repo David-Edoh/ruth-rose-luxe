@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { copyFields, copyKeys, type Product, type Store } from "../../catalog";
 import { configured, InputError, readStore, saveStore } from "../../lib/database";
-import { authorized, ownerKey, signIn, signOut } from "../../lib/owner";
+import { authorized, canInitialize, changePassword, localSetup, ownerKey, signIn, signOut } from "../../lib/owner";
 
 const respond = (data: object, status = 200) =>
   Response.json(data, {status, headers: {"Cache-Control":"no-store"}});
@@ -12,6 +12,12 @@ function field(form: FormData, name: string, max: number) {
   if (typeof value !== "string" || !value.trim() || value.trim().length > max)
     throw new InputError(`Check ${name}. Enter up to ${max} characters.`);
   return value.trim();
+}
+
+function passwordField(form: FormData, name: string) {
+  const value = form.get(name);
+  if (typeof value !== "string") throw new InputError("Complete all password fields.");
+  return value;
 }
 
 async function upload(file: File) {
@@ -80,9 +86,11 @@ export async function GET(request: Request) {
   // Read the host at request time. Never prerender a dashboard response.
   request.headers.get("host");
   if (!configured) return respond({error:"Configure Turso on the server to enable the dashboard."},503);
-  const key = await ownerKey(request);
-  if (key === null) return respond({error:"Configure ADMIN_PASSWORD on the server with at least 14 characters."},503);
-  return respond(await authorized(key) ? {store:await readStore()} : {setup:key === ""});
+  const key = await ownerKey();
+  if (!key && !canInitialize(request)) {
+    return respond({error:"Set an initial ADMIN_PASSWORD of 14–256 characters on the server."},503);
+  }
+  return respond(await authorized(key) ? {store:await readStore()} : {setup:!key && localSetup(request)});
 }
 
 export async function POST(request: Request) {
@@ -91,9 +99,9 @@ export async function POST(request: Request) {
       request.headers.get("x-store-admin") !== "1") return respond({error:"Invalid request."},403);
   if (Number(request.headers.get("content-length")) > 4_250_000)
     return respond({error:"Choose a photo under 4 MB."},413);
-  const key = configured ? await ownerKey(request) : null;
-  if (key === null) return respond({error:"Owner access is not configured."},503);
+  if (!configured) return respond({error:"Owner access is not configured."},503);
   try {
+    const key = await ownerKey();
     const form = await request.formData();
     const action = field(form,"action",20);
     if (action === "logout") {
@@ -101,10 +109,18 @@ export async function POST(request: Request) {
       return respond({setup:false});
     }
     if (action === "login" || action === "setup") {
-      await signIn(key,String(form.get("password") ?? ""),action === "setup");
+      if (!key && !canInitialize(request)) return respond({error:"Owner access is not configured."},503);
+      if (action === "setup" && (key || !localSetup(request))) {
+        return respond({error:"Owner setup is unavailable."},403);
+      }
+      await signIn(key, passwordField(form,"password"), action === "setup");
       return respond({store:await readStore()});
     }
     if (!await authorized(key)) return respond({error:"Session expired. Sign in again."},401);
+    if (action === "changePassword") {
+      await changePassword(key, passwordField(form,"current"), passwordField(form,"next"), passwordField(form,"repeat"));
+      return respond({changed:true});
+    }
     const store = await readStore();
     await edit(store,form,action);
     return respond({store});

@@ -110,7 +110,7 @@ export default function Admin() {
         {logo}
         <h1>{access?.setup ? "Set your password" : "Owner sign in"}</h1>
         {!access ? <p>Loading…</p> : access.error ? <p>{access.error}</p> :
-          <form onSubmit={submit(access.setup ? "setup" : "login")}>
+          <form method="post" onSubmit={submit(access.setup ? "setup" : "login")}>
             {access.setup && <p>Choose a password of at least 14 characters for your local dashboard.</p>}
             <label>Password<input type="password" name="password" required minLength={access.setup ? 14 : 1}
               maxLength={256} autoComplete={access.setup ? "new-password" : "current-password"} /></label>
@@ -138,6 +138,7 @@ export default function Admin() {
         <div className={styles.tabs}>
           {tabs.map(name => <button key={name} aria-pressed={name === tab} disabled={busy}
             onClick={() => navigate(name)}>{name}</button>)}
+          <Link href="/admin/password" prefetch={false}>Change password</Link>
         </div>
         {notice}
         {tab === "Products" && editing === null && <>
