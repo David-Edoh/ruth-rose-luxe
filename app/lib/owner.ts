@@ -123,11 +123,44 @@ export async function changePassword(key: string, current: string, next: string,
   if (next === current) throw new InputError("Choose a different password.");
   await countAttempt();
   await checkPassword(key, current);
-  const verifier = await makeVerifier(next);
+  await replacePassword(key, await makeVerifier(next));
+}
 
+const invalidLink = "This reset link is invalid or expired. Ask your developer for a new link.";
+
+export async function checkResetLink(key: string, token: string) {
+  if (!key || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new InputError(invalidLink);
+  const db = await database();
+  const hash = digest(token);
+  const match = await db.execute({
+    sql: "SELECT 1 FROM owner_reset WHERE id=1 AND digest=? AND expires>?",
+    args: [hash, Date.now()],
+  });
+  if (!match.rows.length) throw new InputError(invalidLink);
+  return hash;
+}
+
+export async function resetPassword(key: string, token: string, next: string, repeat: string) {
+  if (next !== repeat) throw new InputError("New passwords do not match.");
+  const hash = await checkResetLink(key, token);
+  await replacePassword(key, await makeVerifier(next), hash);
+}
+
+async function replacePassword(key: string, verifier: string, resetDigest?: string) {
   const db = await database();
   const tx = await db.transaction("write");
   try {
+    // Check and consume the link in the same write transaction as the password.
+    // Ordinary password changes also cancel any outstanding recovery link.
+    if (resetDigest) {
+      const consumed = await tx.execute({
+        sql: "DELETE FROM owner_reset WHERE id=1 AND digest=? AND expires>?",
+        args: [resetDigest, Date.now()],
+      });
+      if (!consumed.rowsAffected) throw new InputError(invalidLink);
+    } else {
+      await tx.execute("DELETE FROM owner_reset");
+    }
     const update = await tx.execute({
       sql: "UPDATE owner SET verifier=? WHERE id=1 AND verifier=?",
       args: [verifier, key],

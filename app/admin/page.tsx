@@ -117,6 +117,7 @@ export default function Admin() {
             {access.setup && <label>Confirm password<input type="password" name="repeat" required autoComplete="new-password" /></label>}
             {notice}
             <button className="primary" disabled={busy}>{access.setup ? "Create password" : "Sign in"}</button>
+            {!access.setup && <Link href="/admin/reset">Forgot password?</Link>}
           </form>}
         <Link href="/"><ArrowLeft size={16} /> Back to shop</Link>
       </div>

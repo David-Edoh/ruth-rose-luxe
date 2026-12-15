@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { copyFields, copyKeys, type Product, type Store } from "../../catalog";
 import { configured, InputError, readStore, saveStore } from "../../lib/database";
-import { authorized, canInitialize, changePassword, localSetup, ownerKey, signIn, signOut } from "../../lib/owner";
+import {
+  authorized, canInitialize, changePassword, checkResetLink, localSetup,
+  ownerKey, resetPassword, signIn, signOut,
+} from "../../lib/owner";
 
 const respond = (data: object, status = 200) =>
   Response.json(data, {status, headers: {"Cache-Control":"no-store"}});
@@ -115,6 +118,14 @@ export async function POST(request: Request) {
       }
       await signIn(key, passwordField(form,"password"), action === "setup");
       return respond({store:await readStore()});
+    }
+    if (action === "checkResetLink") {
+      await checkResetLink(key, passwordField(form,"token"));
+      return respond({valid:true});
+    }
+    if (action === "resetPassword") {
+      await resetPassword(key, passwordField(form,"token"), passwordField(form,"next"), passwordField(form,"repeat"));
+      return respond({changed:true});
     }
     if (!await authorized(key)) return respond({error:"Session expired. Sign in again."},401);
     if (action === "changePassword") {

@@ -27,6 +27,20 @@ Save changes and refresh the storefront to see them. Check the sample inventory,
 
 Future password changes take effect immediately in the database without a deployment. Changing `ADMIN_PASSWORD` cannot reset an existing account. Keep your password in a password manager. Sessions expire after eight hours. Local and hosted databases are independent after import. On Vercel without database settings, only the sample storefront is available and admin access is disabled.
 
+## Developer-assisted password recovery
+
+The owner can choose **Forgot password?** at `/admin` for instructions. Only a developer with write access to the shop database can issue or cancel a link. No email service is required.
+
+1. Verify the owner independently, for example in person or by calling a private number you already know belongs to them. A message from the public store account alone is insufficient. If you cannot verify the owner, stop.
+2. Deploy this version and open `/admin` once to initialize the database tables. Recovery requires an existing owner account.
+3. On a trusted computer with Node.js 24 and the project dependencies installed, configure `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for the correct production database. Set `ADMIN_SITE_URL` to the shop’s canonical HTTPS origin, for example `https://shop.example.com`. Use the developer’s environment or the project’s ignored `.env.local` file. Shell values take precedence. Confirm the domain yourself before issuing a link.
+4. From the project directory, run `npm run admin:reset -- --verified` in a private terminal. The flag confirms you performed the identity check. The command prints a link once and replaces any previously issued link.
+5. Share the entire link, including everything after the `#`, directly with the verified owner through an established private channel. Anyone with the link can change the password. Keep it out of logs, screenshots, support tickets and shared chat. If it was exposed or sent in error, immediately run `npm run admin:reset -- --revoke` and check with the owner.
+
+The owner has 15 minutes from issuance to open the link and save a new password. Opening it alone does not consume it. If the page is refreshed, reopen the original link. A successful reset signs out all devices and requires a fresh sign-in. Changing the password normally also cancels any unused link.
+
+For local SQLite only, append `--local` to the command. Local mode uses `STORE_SQLITE_PATH` or `data/store.db` and defaults to `http://127.0.0.1:3000`. It rejects non-local origins. To run the automated recovery checks against a disposable SQLite database, run `npm run build` followed by `node --test tests/admin-recovery.test.mjs`.
+
 ## Artwork
 
 [public/ruth-rose-luxe.png](public/ruth-rose-luxe.png) was extracted from the two supplied screenshots by comparing their backgrounds. The original colour pixels were retained with a transparency mask. The favicon uses a crop of the same monogram.

@@ -18,6 +18,7 @@ async function openDatabase() {
     "CREATE TABLE IF NOT EXISTS store (id INTEGER PRIMARY KEY, revision INTEGER NOT NULL, content TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, image BLOB NOT NULL)",
     "CREATE TABLE IF NOT EXISTS owner (id INTEGER PRIMARY KEY, verifier TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS owner_reset (id INTEGER PRIMARY KEY CHECK (id=1), digest TEXT NOT NULL, expires INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, expires INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, untilTime INTEGER, total INTEGER)",
     { sql: "INSERT OR IGNORE INTO store VALUES (1,0,?)", args: [JSON.stringify(defaults)] },
