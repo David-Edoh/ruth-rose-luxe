@@ -1,0 +1,69 @@
+.community {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
+  padding: clamp(28px,4dvh,72px) 5%;
+  background: linear-gradient(180deg, #fffbfc, var(--rose));
+  color: var(--wine);
+  border-top: 1px solid var(--line);
+}
+.top, .track { width: 100%; max-width: 1480px; margin: auto; }
+.top, .buttons, .community a, .player > div, .card span { display: flex; align-items: center; }
+.top { justify-content: space-between; gap: 12px; margin-bottom: clamp(16px,2vw,32px); }
+.community a { gap: 5px; font-size: 14px; width: fit-content; font-weight: 500; }
+.community a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.top h1 { margin-top: 8px; font-size: clamp(38px,4.5vw,74px); overflow-wrap: anywhere; }
+.buttons { gap: 8px; align-self: flex-end; }
+.buttons button, .player button { width: 44px; height: 44px; border-radius: 50%; }
+.buttons button { border: 1px solid #d5b3bf; }
+.buttons button:hover { background: var(--wine); color: white; }
+.track {
+  --gap: clamp(12px,1.5vw,26px);
+  display: grid; grid-auto-flow: column; gap: var(--gap);
+  grid-auto-columns: calc((100% - 3 * var(--gap)) / 4);
+  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: none; scroll-behavior: smooth;
+}
+.track::-webkit-scrollbar { display: none; }
+.card {
+  position: relative; aspect-ratio: 2 / 3; width: 100%; overflow: hidden;
+  border-radius: 18px; color: white; background: var(--ink); scroll-snap-align: start;
+  text-align: left;
+}
+.card:focus-visible { outline: 3px solid white; outline-offset: -7px; }
+.card img { object-fit: cover; transition: transform .5s; }
+.card .logo { object-fit: contain; padding: 13%; background: var(--rose) url(/looks/silk.webp) center / cover; }
+.card:hover img { transform: scale(1.04); }
+.card span {
+  position: absolute; inset: auto 0 0; gap: 12px; padding: 25% 6% 7%;
+  background: linear-gradient(transparent, #240810e0);
+  font-size: clamp(15px,1.2vw,20px); font-weight: 550; overflow-wrap: anywhere;
+}
+.card svg {
+  height: 44px; width: 44px; padding: 12px 11px 12px 13px; border-radius: 50%;
+  background: #fff9fb; color: var(--wine);
+}
+.player {
+  inset: 0; margin: auto; border-radius: 16px; padding: 0; color: var(--wine);
+  width: min(390px,96vw); height: min(860px,94dvh); background: white;
+}
+.player[open] { animation: none; }
+.player > div { justify-content: space-between; padding: 4px 6px 4px 18px; }
+.player span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 550; }
+.player button { flex-shrink: 0; }
+.player iframe { display: block; width: 100%; border: none; height: calc(100% - 52px); }
+@media (max-width: 980px) {
+  .track { grid-auto-columns: calc((100% - 2 * var(--gap)) / 3); }
+}
+@media (max-width: 760px) {
+  .track { grid-auto-columns: calc((100% - var(--gap)) / 2); }
+}
+@media (max-width: 560px) {
+  .top { flex-wrap: wrap; }
+  .buttons { gap: 4px; }
+  .buttons button { width: 36px; height: 36px; }
+  .buttons svg { max-width: 19px; }
+  .top h1 { font-size: clamp(30px,8.5vw,39px); }
+  .track { grid-auto-columns: 82%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track { scroll-behavior: auto; }
+}

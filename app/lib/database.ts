@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@libsql/client";
 import { mkdirSync } from "node:fs";
-import { defaults, type Store } from "../catalog";
+import { defaults, instagramOnlyReel, type Store } from "../catalog";
 
 export const remote = !!process.env.TURSO_DATABASE_URL;
 export const configured = remote ? !!process.env.TURSO_AUTH_TOKEN : !process.env.VERCEL;
@@ -38,7 +38,11 @@ export async function readStore(): Promise<Store> {
   if (!configured) return defaults;
   const db = await database();
   const result = await db.execute("SELECT content FROM store WHERE id=1");
-  return JSON.parse(String(result.rows[0].content));
+  const store: Store = JSON.parse(String(result.rows[0].content));
+  // Stores created before the Reels section have neither field.
+  store.reels = (store.reels ?? defaults.reels).filter(reel => reel.code !== instagramOnlyReel);
+  store.copy.community ??= defaults.copy.community;
+  return store;
 }
 
 export class InputError extends Error {}

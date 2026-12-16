@@ -3,28 +3,151 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowUpRight, Check, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
-import { copyFields, copyKeys, price, sections, type Store } from "../catalog";
+import { ArrowLeft, ArrowUpRight, Check, LogOut, Pencil, Play, Plus, Trash2, X } from "lucide-react";
+import { copyFields, copyKeys, parseReelLink, price, reelUrl, sections, type Reel, type Store } from "../catalog";
 import styles from "./admin.module.css";
 
 type Access = { store?: Store; setup?: boolean; error?: string };
-type Tab = "Products" | "Lookbook" | "Website text";
-const tabs: Tab[] = ["Products","Lookbook","Website text"];
+const tabs = ["Products","Lookbook","Reels","Website text"] as const;
+type Tab = typeof tabs[number];
 
-function PhotoField({source}: {source?: string}) {
+function PhotoField({source, label = "Product photo", onSelect}: {
+  source?: string; label?: string; onSelect?: (selected: boolean) => void;
+}) {
   const [preview,setPreview] = useState("");
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); },[preview]);
   return (
     <label className={styles.photo}>
       {(preview || source) && <Image src={preview || source!} width={118} height={118} unoptimized alt="" />}
-      Product photo
+      {label}
       <input name="photo" type="file" required={!source} accept="image/jpeg,image/webp,image/png"
         onChange={event => {
           const file = event.target.files?.[0];
+          onSelect?.(!!file);
           setPreview(file ? URL.createObjectURL(file) : "");
         }} />
       <small>JPG, PNG or WebP up to 4 MB</small>
     </label>
+  );
+}
+
+type ReelFormProps = {
+  reel?: Reel;
+  videos: Reel[];
+  busy: boolean;
+  back: () => void;
+  save: (action: string, form: FormData) => void;
+};
+
+function ReelForm({reel, videos, busy, back, save}: ReelFormProps) {
+  const [url, setUrl] = useState(reel ? reelUrl(reel.code) : "");
+  const [preview, setPreview] = useState(false);
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [cover, setCover] = useState<{src:string; file:File} | null>();
+  const {code, error} = parseReelLink(url, videos, reel?.code);
+  const current = code && code === reel?.code ? reel.image : undefined;
+  const lookup = code && (!current || attempt > 0) ? code : undefined;
+
+  useEffect(() => {
+    if (!lookup) return;
+    const controller = new AbortController();
+    let src: string | undefined;
+    const timer = window.setTimeout(async () => {
+      const body = new FormData();
+      body.set("action", "reelCover");
+      body.set("url", reelUrl(lookup));
+      try {
+        const res = await fetch("/api/admin", {method:"POST", headers:{"X-Store-Admin":"1"},
+          body, signal:controller.signal});
+        if (!res.ok) throw new Error();
+        const blob = await res.blob();
+        if (controller.signal.aborted) return;
+        src = URL.createObjectURL(blob);
+        setCover({src, file:new File([blob], lookup + "." + blob.type.split("/")[1], {type:blob.type})});
+      } catch {
+        if (!controller.signal.aborted) setCover(null);
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      if (src) URL.revokeObjectURL(src);
+    };
+  }, [lookup, attempt]);
+
+  const loading = lookup && cover === undefined;
+  const ready = !!code && (manual || (!loading && !!(cover || current)));
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ready || confirmRemoval) return;
+    const form = new FormData(event.currentTarget);
+    if (!manual && cover) form.set("photo", cover.file);
+    save("reel", form);
+  }
+
+  return (
+    <form className={styles.sheet} onSubmit={submit}>
+      <button className={styles.back} type="button" onClick={back}><ArrowLeft size={17}/> All Reels</button>
+      <h2>{reel ? "Edit Reel" : "New Reel"}</h2>
+      <input type="hidden" name="id" value={reel?.code ?? ""} />
+      <label>Public Instagram Reel link
+        <input name="url" type="url" value={url} placeholder="https://www.instagram.com/reel/…"
+          onChange={event => {
+            const value = event.target.value;
+            if (parseReelLink(value, videos, reel?.code).code !== code) {
+              setAttempt(0);
+              setCover(undefined);
+              setManual(false);
+            }
+            setUrl(value);
+            setPreview(false);
+          }} maxLength={1000} required aria-describedby="reel-help" />
+      </label>
+      <div className={styles.reelPreview}>
+        <p id="reel-help" aria-live="polite" className={url && error ? styles.error : undefined}>
+          {!url ? "On Instagram, tap Share on a public Reel, then Copy link." :
+            error || "Check that the video plays here before saving. If it says “Watch on Instagram”, choose another Reel."}
+        </p>
+        {code && <button type="button" className="secondary" aria-expanded={preview}
+          onClick={() => setPreview(!preview)}>
+          {preview ? <><X size={16}/>Close preview</> : <><Play size={16}/>Preview Reel</>}
+        </button>}
+        {code && preview && <iframe title="Instagram Reel preview" src={reelUrl(code) + "embed/"}
+          allowFullScreen allow="encrypted-media; picture-in-picture" />}
+      </div>
+      <label>Video title<input name="title" defaultValue={reel?.title} required maxLength={42}/></label>
+
+      {code && <>
+        <div className={styles.coverStatus} role="status">
+          {manual ? "Using your uploaded cover." : loading ? "Fetching the Instagram cover…" :
+            cover ? "Instagram cover ready." : cover === null ?
+            "Instagram didn’t return a cover. Try again or upload a photo." : "Using the saved cover."}
+          {!manual && !loading && !cover && <button type="button" onClick={() => {
+            setCover(undefined);
+            setAttempt(value => value + 1);
+          }}>{cover === null ? "Try again" : "Fetch Instagram cover"}</button>}
+        </div>
+        <PhotoField key={code} source={cover?.src || current} onSelect={setManual}
+          label={cover || current ? "Upload a different cover (optional)" : "Upload a cover photo"} />
+      </>}
+      {confirmRemoval && reel ? <div role="group" aria-label="Confirm removal">
+        <p>Remove “{reel.title}” from the Testimonials tab? The original stays on Instagram.</p>
+        <div className={styles.actions}>
+          <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmRemoval(false)}>Cancel</button>
+          <button type="button" disabled={busy} onClick={() => {
+            const data = new FormData();
+            data.set("id",reel.code);
+            save("deleteReel",data);
+          }}><Trash2 size={17} />Confirm removal</button>
+        </div>
+      </div> : <div className={styles.actions}>
+        <button className="primary" disabled={busy || !ready}>{busy ? "Saving…" : "Save changes"}</button>
+        {reel && <button type="button" disabled={busy} onClick={() => setConfirmRemoval(true)}>
+          <Trash2 size={17} />Remove Reel</button>}
+      </div>}
+    </form>
   );
 }
 
@@ -38,6 +161,7 @@ export default function Admin() {
   const [query,setQuery] = useState("");
   const store = access?.store;
   const item = editing && store ? store.products[editing] : undefined;
+  const reel = store?.reels.find(video => video.code === editing);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -79,7 +203,10 @@ export default function Admin() {
           navigate("Products");
           setQuery("");
         }
-        setMessage(action === "delete" ? "Product deleted" : "Changes saved to the shop");
+        if (action === "reel" || action === "deleteReel") navigate("Reels");
+        setMessage(action === "deleteReel" ? "Reel removed from the Testimonials tab" :
+          action === "reel" ? "Reel saved to the Testimonials tab" :
+          action === "delete" ? "Product deleted" : "Changes saved to the shop");
       }
     } catch {
       setError("Couldn’t complete the request. Check your connection and try again.");
@@ -138,7 +265,7 @@ export default function Admin() {
         <h1>Store dashboard</h1>
         <div className={styles.tabs}>
           {tabs.map(name => <button key={name} aria-pressed={name === tab} disabled={busy}
-            onClick={() => navigate(name)}>{name}</button>)}
+            onClick={() => navigate(name)}>{name === "Reels" ? "Instagram Reels" : name}</button>)}
           <Link href="/admin/password" prefetch={false}>Change password</Link>
         </div>
         {notice}
@@ -212,6 +339,24 @@ export default function Admin() {
             ))}
           </div>
         </>}
+
+        {tab === "Reels" && editing === null && <>
+          <div className={styles.tools}>
+            <p>New videos appear first in the Testimonials tab. Select a video to edit or remove it.</p>
+            <button className="primary" onClick={() => navigate("Reels","")}><Plus size={18} />Add Reel</button>
+          </div>
+          <div className={styles.list}>
+            {!store.reels.length && <p>Add a Reel to show the Testimonials tab in the shop.</p>}
+            {store.reels.map(video =>
+              <button key={video.code} onClick={() => navigate("Reels",video.code)}>
+                <Image src={video.image} width={70} height={70} unoptimized alt="" />
+                <span>{video.title}</span><span>Edit</span><Pencil size={17} />
+              </button>
+            )}
+          </div>
+        </>}
+        {tab === "Reels" && editing !== null &&
+          <ReelForm reel={reel} videos={store.reels} busy={busy} back={() => navigate("Reels")} save={save}/>}
 
         {tab === "Website text" &&
           <form className={styles.sheet} onSubmit={submit("copy")}>

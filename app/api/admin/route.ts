@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { copyFields, copyKeys, type Product, type Store } from "../../catalog";
+import { copyFields, copyKeys, parseReelLink, type Product, type Store } from "../../catalog";
 import { configured, InputError, readStore, saveStore } from "../../lib/database";
+import { instagramCover } from "../../lib/instagram-cover";
 import {
   authorized, canInitialize, changePassword, checkResetLink, localSetup,
   ownerKey, resetPassword, signIn, signOut,
@@ -46,6 +47,29 @@ async function edit(store: Store, form: FormData, action: string) {
     return;
   }
   const id = String(form.get("id") ?? "");
+  if (action === "reel" || action === "deleteReel") {
+    const index = store.reels.findIndex(reel => reel.code === id);
+    const old = store.reels[index];
+    if ((id || action === "deleteReel") && !old) throw new InputError("Video no longer available.");
+    if (action === "deleteReel") {
+      store.reels.splice(index, 1);
+      await saveStore(store, undefined, old.image);
+      return;
+    }
+    const title = field(form, "title", 42);
+    const url = field(form, "url", 1000);
+    const {code, error} = parseReelLink(url, store.reels, id);
+    if (!code) throw new InputError(error);
+    const file = form.get("photo");
+    const photo = file instanceof File && file.size ? await upload(file) : undefined;
+    if (!photo && old?.code !== code) throw new InputError("Wait for the Instagram cover or upload a photo.");
+    const image = photo ? "/media/" + photo.id : old.image;
+    const reel = {code, title, image};
+    if (old) store.reels[index] = reel;
+    else store.reels.unshift(reel);
+    await saveStore(store, photo, old?.image !== image ? old?.image : undefined);
+    return;
+  }
   if (action === "look") {
     const look = store.looks.find(item => item.id === id);
     if (!look) throw new InputError("Choose a valid look.");
@@ -128,6 +152,15 @@ export async function POST(request: Request) {
       return respond({changed:true});
     }
     if (!await authorized(key)) return respond({error:"Session expired. Sign in again."},401);
+    if (action === "reelCover") {
+      const {code, error} = parseReelLink(field(form, "url", 1000), []);
+      if (!code) throw new InputError(error);
+      try {
+        return await instagramCover(code, request.signal);
+      } catch {
+        return respond({error:"Instagram didn’t return a cover. Try again or upload a photo."}, 422);
+      }
+    }
     if (action === "changePassword") {
       await changePassword(key, passwordField(form,"current"), passwordField(form,"next"), passwordField(form,"repeat"));
       return respond({changed:true});

@@ -10,6 +10,8 @@ The site creates `data/store.db` on first use. This SQLite database holds invent
 
 - **Products** lets you add an item or select one to change its price, text, category or photo. Use a JPG, PNG or WebP under 4 MB. Deleting an item clears any lookbook slots that used it.
 - **Lookbook** pairs each portrait with one highlighted product and up to two related picks. Use None to leave a slot empty.
+- **Instagram Reels** manages the carousel on the shop’s **Testimonials** tab (`#videos`). Choose **Add Reel** and paste a public link. The dashboard requests the cover from Instagram and shows a preview. If unavailable, retry or upload a portrait cover under 4 MB. Use **Preview Reel** to check playback. If it says “Watch on Instagram”, choose another video. Enter a short title and save. The shop stores a copy of the cover with the video entry. New videos appear first.
+- To edit a video, select it under **Instagram Reels**. Changing the link fetches a new cover. A title edit keeps the existing cover. Use **Fetch Instagram cover** to refresh it or upload your own photo. Removing the last video hides the Testimonials tab. Change its heading under **Website text**.
 - **Website text** covers the homepage, shopping prompts, empty states, delivery note, WhatsApp greeting and closing, and footer.
 - **Change password** opens `/admin/password`. Enter your current password, then enter your new password twice. Use a different password of 14–256 characters. Saving signs out every device, including the one you’re using. Sign in again with the new password.
 

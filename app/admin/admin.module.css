@@ -25,7 +25,7 @@
 .bar { background: white; border-bottom: 1px solid var(--line); padding: 9px 5%; font-size: 14px; }
 .bar img { margin-right: auto; height: 68px; width: auto; }
 .shell { width: min(92%,1030px); margin: 44px auto; }
-.tabs { border-bottom: 1px solid var(--line); margin: 18px 0 26px; gap: clamp(14px,3vw,38px); }
+.tabs { border-bottom: 1px solid var(--line); margin: 18px 0 26px; gap: 0 clamp(14px,3vw,38px); flex-wrap: wrap; }
 .tabs button { padding: 14px 0; border-bottom: 2px solid transparent; color: #775966; }
 .tabs button[aria-pressed=true] { font-weight: 600; border-color: var(--wine); color: var(--wine); }
 .tabs a { margin-left: auto; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; }
@@ -47,9 +47,16 @@
 .looks { margin-top: 22px; }
 .looks .sheet { margin: 0; }
 .looks img { width: 100%; object-position: bottom; background: var(--rose); padding-top: 10px; border-radius: 9px; }
-.actions { justify-content: space-between; }
+.actions { justify-content: space-between; flex-wrap: wrap; }
 .actions button[type=button] { color: #a62041; }
 .photo img { margin: auto; }
+.coverStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; color: var(--wine); font-size: 14px; }
+.coverStatus button { text-decoration: underline; text-underline-offset: 4px; }
+.coverStatus + .photo img { width: 126px; height: 189px; object-fit: cover; border-radius: 10px; }
+.reelPreview { display: grid; gap: 12px; justify-items: start; min-width: 0; font-size: 14px; margin-top: -10px; }
+.reelPreview p { color: #775966; }
+.reelPreview button { height: 40px; padding-inline: 18px; }
+.reelPreview iframe { justify-self: center; width: min(100%,360px); height: min(785px,78dvh); border: 0; }
 .success, .error {
   display: flex; align-items: center; gap: 8px; border-radius: 9px; padding: 12px 16px;
   background: #fbe3e7; color: #951933; font-size: 14px;
@@ -57,7 +64,6 @@
 .success { color: #18583c; background: #deefe5; }
 .shell > :is(.success,.error) { position: sticky; top: 12px; z-index: 2; margin-bottom: 20px; }
 @media (max-width: 660px) {
-  .tabs { flex-wrap: wrap; row-gap: 0; }
   .tabs a { margin: 0 0 12px; }
   .looks, .pair { grid-template-columns: minmax(0,1fr); }
   .owner button, .bar, .owner a { font-size: 13px; }

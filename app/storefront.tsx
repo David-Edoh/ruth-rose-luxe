@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { instagram, price, whatsapp, type Store, sections, type ProductId, type Section } from "./catalog";
 import { Lookbook } from "./lookbook";
+import { Reels } from "./reels";
 
 const panels = {
   menu: "Menu", search: "Search", saved: "Wishlist",
@@ -61,7 +62,9 @@ function Order({ summary }: { summary: string }) {
 export default function Storefront({ store }: { store: Store }) {
   const { products, copy } = store;
   const ids = useMemo(() => Object.keys(products), [products]);
-  const section = useSyncExternalStore<Section>(subscribe, currentSection, () => "home");
+  const active = useSyncExternalStore<Section>(subscribe, currentSection, () => "home");
+  const hasVideos = store.reels.length > 0;
+  const section = active === "videos" && !hasVideos ? "home" : active;
   const [panel, setPanel] = useState<Panel | null>(null);
   const [returnTo, setReturnTo] = useState<Panel | null>(null);
   const [item, setItem] = useState<ProductId>("wave");
@@ -161,7 +164,7 @@ export default function Storefront({ store }: { store: Store }) {
     );
   }
 
-  const links = (Object.keys(sections) as Section[]).map(key =>
+  const links = (Object.keys(sections) as Section[]).map(key => key === "videos" && !hasVideos ? null :
     <a key={key} href={`#${key}`} aria-current={section === key ? "page" : undefined}
       onClick={() => setPanel(null)}>{sections[key]}</a>
   );
@@ -192,16 +195,20 @@ export default function Storefront({ store }: { store: Store }) {
         </div>
       </header>
 
-      {section === "home" ? <Lookbook store={store} inspect={inspect} card={card} /> : (
+      {section === "home" ? (
+        <Lookbook store={store} inspect={inspect} card={card} />
+      ) : section === "videos" ? (
+        <main className="videos"><Reels reels={store.reels} heading={copy.community} /></main>
+      ) : (
         <main className="catalog">
           <h1>{sections[section]}</h1>
           <div className="grid">{ids.filter(id => section === "shop" || products[id].category === section).map(id => card(id))}</div>
         </main>
       )}
-      <footer>
+      {section !== "home" && <footer>
         <span>{copy.footer}</span>
         {social}
-      </footer>
+      </footer>}
 
       <dialog ref={dialog} aria-labelledby="title" onCancel={() => setPanel(null)}
         onClick={event => {

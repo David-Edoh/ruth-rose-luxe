@@ -30,7 +30,7 @@ header {
 .logo img { height: 100%; width: auto; }
 header nav { gap: clamp(22px,3.25vw,66px); }
 nav a { font-weight: 500; position: relative; padding: 9px 0; }
-header nav a { font-size: clamp(14px,1.08vw,18px); }
+header nav a { font-size: clamp(14px,1.08vw,18px); white-space: nowrap; }
 header nav a::after {
   content: ""; background: var(--wine); height: 1.5px;
   position: absolute; bottom: 1px; left: 0; right: 0;
@@ -62,7 +62,7 @@ header nav a[aria-current]::after, header nav a:hover::after { transform: scaleX
 /* Lookbook */
 .lookbook {
   display: grid; grid-template-columns: 1fr clamp(285px,23.5vw,490px);
-  height: clamp(606px,calc(100svh - var(--header)),68vw);
+  height: calc(100dvh - var(--header));
 }
 .stage {
   position: relative; isolation: isolate; container-type: size; overflow: hidden;
@@ -131,7 +131,7 @@ header nav a[aria-current]::after, header nav a:hover::after { transform: scaleX
 }
 .rail-window { height: 90%; overflow: clip; }
 .picks { height: 100%; display: grid; grid-template-rows: repeat(3,1fr); animation: arrive .65s cubic-bezier(.22,.77,.27,1); }
-@keyframes arrive { from { transform: translateY(28%); opacity: 0; } }
+@keyframes arrive { from { transform: scale(.97); opacity: .45; } }
 .card { position: relative; min-height: 0; background: #fff; container-type: size; }
 .picks .card { border-top: 1px solid var(--line); }
 .picks .card:nth-child(even) { background: #fff8fa; }
@@ -151,6 +151,8 @@ header nav a[aria-current]::after, header nav a:hover::after { transform: scaleX
 .heart svg, .add svg { width: 21px; height: 21px; }
 .add { bottom: 9cqh; right: 8cqw; width: 36px; height: 36px; background: #fce6ee; color: var(--wine); transition: .2s; }
 footer { justify-content: space-between; font-size: 14px; padding: 28px 5%; border-top: 1px solid var(--line); }
+body:has(main.videos) { display: flex; flex-direction: column; min-height: 100dvh; }
+main.videos { flex: auto; display: grid; grid-template-columns: minmax(0, 1fr); }
 .social { gap: 6px; }
 
 /* Collection and shopping drawers */
@@ -204,13 +206,12 @@ small { display: block; font-size: 14px; color: #734853; }
 .continue { width: 100%; margin-top: 20px; text-decoration: underline; text-underline-offset: 4px; }
 .order { display: grid; gap: 17px; margin-top: 24px; }
 .order textarea { resize: vertical; width: 100%; height: 230px; font-size: 16px; padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--rose); }
-.lookbook + footer { display: none; }
 @media (max-width: 1000px), (orientation: portrait) {
   header { padding: 0 3vw; }
+  header nav { gap: 2vw; }
   .logo { margin: 0; }
   /* Share the visible viewport between the portrait and the three picks. */
   .lookbook {
-    height: calc(100dvh - var(--header));
     padding-bottom: env(safe-area-inset-bottom);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) 34%;
@@ -311,7 +312,6 @@ small { display: block; font-size: 14px; color: #734853; }
        (min-width: 1001px) and (max-height: 695px) {
   body:has(.lookbook) { --header: clamp(46px, 14dvh, 76px); }
   .lookbook {
-    height: calc(100dvh - var(--header));
     grid-template-columns: minmax(0, 1fr) clamp(210px, 34vw, 350px);
     grid-template-rows: minmax(0, 1fr);
   }

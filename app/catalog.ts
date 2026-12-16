@@ -1,4 +1,27 @@
 export const instagram = "https://www.instagram.com/ruthroseluxe/";
+export const reelUrl = (code: string) => `https://www.instagram.com/reel/${code}/`;
+export const defaultReelCover = "/ruth-rose-luxe.png";
+export type Reel = { code: string; title: string; image: string };
+// This former default Reel only offers “Watch on Instagram” in the embed.
+export const instagramOnlyReel = "DfZ70EHIPrQ";
+
+export function parseReelLink(url: string, videos: Reel[], editing?: string) {
+  const code = /^https:\/\/(?:www\.)?instagram\.com\/(?:ruthroseluxe\/)?(?:reels?|p)\/([\w-]{5,32})\/?(?:[?#].*)?$/i.exec(url.trim())?.[1];
+  if (!code) return {error:"Paste a public Instagram Reel link."};
+  if (code === instagramOnlyReel) return {error:"This Reel only plays on Instagram. Choose one that plays on the website."};
+  if (code !== editing && videos.some(video => video.code === code))
+    return {error:"That Reel is already in the carousel."};
+  return {code};
+}
+
+const reels: Reel[] = [
+  ["DgEof50IWbT", "Sharon’s look"],
+  ["Df2aGeQomj-", "The braided bun"],
+  ["DfpzGO2ouFT", "Hair transformation"],
+  ["Dge2u6GMo8W", "A braider’s order"],
+  ["DfhHZN2omIR", "Orders & reviews", defaultReelCover],
+  ["DgWq-hIoDBr", "Pack an order with us"],
+].map(([code, title, image]) => ({ code, title, image: image || `/reels/${code}.jpg` }));
 
 export const sections = {
   home: "Home",
@@ -6,13 +29,14 @@ export const sections = {
   extensions: "Hair Extensions",
   ponytails: "Ponytails",
   accessories: "Accessories",
+  videos: "Testimonials",
 };
 export type Section = keyof typeof sections;
 
 export type Product = {
   image?: string;
   name: string;
-  category: Exclude<Section, "shop" | "home">;
+  category: Exclude<Section, "shop" | "home" | "videos">;
   price: number;
   detail: string;
   description: string;
@@ -87,6 +111,7 @@ export const copyFields = {
   intro: ["Introduction", 80, "Premium hair extensions,\nponytails and accessories."],
   action: ["Collection button", 20, "Shop Collection"],
   rail: ["Lookbook heading", 24, "Shop the Look"],
+  community: ["Instagram heading", 40, "Luxe in real life"],
   search: ["Search prompt", 48, "Search hair and accessories"],
   wishlist: ["Empty wishlist", 100, "Tap the heart on a product to save it here."],
   bag: ["Empty bag", 100, "Your shopping bag is empty."],
@@ -100,11 +125,12 @@ export const copyKeys = Object.keys(copyFields) as CopyKey[];
 export type Store = {
   products: Record<ProductId, Product>;
   looks: typeof looks;
+  reels: Reel[];
   copy: Record<CopyKey, string>;
   revision: number;
 };
 export const defaults: Store = {
-  products, looks, revision: 0,
+  products, looks, reels, revision: 0,
   copy: Object.fromEntries(copyKeys.map(key => [key, copyFields[key][2]])) as Store["copy"],
 };
 
